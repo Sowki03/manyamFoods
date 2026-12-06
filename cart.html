@@ -324,18 +324,39 @@ async function reverseGeocode(lat, lon){
     if(!text) throw new Error('lookup failed');
     return { text, pin: b.postcode || '' };
 }
+function inAppBrowser(){
+    const ua = navigator.userAgent || '';
+    if(/Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|LinkedInApp|Twitter/i.test(ua)) return true;
+    return /Android/.test(ua) && /; wv\)/.test(ua);   // Android WebView inside another app
+}
+async function locationErrorMsg(err){
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if(inAppBrowser()) return 'This app\'s built-in browser can\'t share location. Tap ⋮ / Share → "Open in Chrome" (or Safari), then try again, or type your address.';
+    if(err.code === 1){
+        let state = '';
+        try { state = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch(e){}
+        if(state === 'denied')
+            return 'Location is blocked for this site. Tap the icon left of the website address → Permissions → Location → Allow, then try again.';
+        // Site permission is fine, so the phone itself is blocking it
+        return ios
+            ? 'Your iPhone is blocking location. Turn on Settings → Privacy & Security → Location Services, and set Safari Websites to "While Using", then try again.'
+            : 'Your phone is blocking location. Turn on Location in your phone\'s quick settings, and allow Location for Chrome (Settings → Apps → Chrome → Permissions), then try again.';
+    }
+    if(err.code === 3) return 'Finding your location took too long. Please try again in an open area, or type your address.';
+    return 'Couldn\'t get your location. Turn on Location (GPS) and try again, or type your address.';
+}
 function useMyLocation(){
     const btn = document.getElementById('locateBtn'), label = document.getElementById('locateLabel');
     const addrEl = document.getElementById('custAddress');
-    if(!navigator.geolocation){ locateNote("Your browser can't share location. Please type your address.", true); return; }
+    if(!navigator.geolocation || !window.isSecureContext){ locateNote("Your browser can't share location. Please type your address.", true); return; }
     btn.disabled = true; label.textContent = 'Detecting your location…'; locateNote('');
     const done = () => { btn.disabled = false; label.textContent = 'Use my current location'; };
-    navigator.geolocation.getCurrentPosition(async pos => {
+    const onPos = async pos => {
         const { latitude, longitude, accuracy } = pos.coords;
         try {
             label.textContent = 'Finding your address…';
             const { text, pin } = await reverseGeocode(latitude.toFixed(6), longitude.toFixed(6));
-            const full = 'House/Flat no: ' + String.fromCharCode(10) + text + (pin ? ' - ' + pin : '');
+            const full = 'House/Flat no: \n' + text + (pin ? ' - ' + pin : '');
             if(addrEl.value.trim() && !confirm('Replace the address you typed with your current location?')){ done(); return; }
             addrEl.value = full;
             addrEl.focus();
@@ -348,12 +369,14 @@ function useMyLocation(){
             locateNote("Couldn't find an address for your location. Please type it.", true);
         }
         done();
-    }, err => {
-        locateNote(err.code === 1
-            ? 'Location permission was blocked. Allow location for this site in your browser settings, or type your address.'
-            : "Couldn't get your location. Turn on location (GPS) and try again, or type your address.", true);
-        done();
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    };
+    const onFail = async err => { locateNote(await locationErrorMsg(err), true); done(); };
+    navigator.geolocation.getCurrentPosition(onPos, err => {
+        // GPS fix failed or was slow: retry once with Wi-Fi/mobile-network location
+        if(err.code === 2 || err.code === 3){
+            navigator.geolocation.getCurrentPosition(onPos, onFail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+        } else onFail(err);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 
 function setErr(msg){ document.getElementById('checkoutErr').textContent = msg || ''; }
