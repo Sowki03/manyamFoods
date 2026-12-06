@@ -152,6 +152,20 @@
         .details-form { display: flex; flex-direction: column; gap: 10px; }
         .details-form .coupon-input { width: 100%; }
         .details-form textarea { height: 80px; padding: 10px 14px; resize: none; }
+        .details-form textarea { height: 96px; }
+        .btn-locate {
+            display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+            padding: 11px 14px; border-radius: 10px; border: 1.5px dashed var(--green); background: transparent;
+            color: var(--dark); font: 600 0.85rem 'Inter', sans-serif; cursor: pointer;
+            transition: background-color .2s cubic-bezier(0.23,1,0.32,1), transform .16s cubic-bezier(0.23,1,0.32,1);
+        }
+        .btn-locate:active { transform: scale(0.97); }
+        .btn-locate:disabled { opacity: 0.6; cursor: wait; }
+        .btn-locate svg { width: 17px; height: 17px; flex-shrink: 0; }
+        .locate-note { font-size: 0.76rem; color: var(--gray); margin-top: -4px; }
+        .locate-note.err { color: var(--orange); font-weight: 600; }
+        .locate-note:empty { display: none; }
+        @media (hover: hover) and (pointer: fine) { .btn-locate:hover { background: rgba(62,122,55,0.07); } }
         .checkout-err { color: var(--orange); font-size: 0.8rem; font-weight: 600; margin-top: 12px; }
         .checkout-err:empty { display: none; }
         .btn-checkout:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
@@ -243,7 +257,12 @@
             <div class="details-form">
                 <input type="text" id="custName" class="coupon-input" placeholder="Full Name" autocomplete="name">
                 <input type="tel" id="custPhone" class="coupon-input" placeholder="Mobile Number (10 digits)" autocomplete="tel" inputmode="tel" maxlength="14">
-                <textarea id="custAddress" class="coupon-input" placeholder="Complete Delivery Address (House No, Street, City, Pincode)" autocomplete="street-address"></textarea>
+                <button type="button" class="btn-locate" id="locateBtn" onclick="useMyLocation()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5"/></svg>
+                    <span id="locateLabel">Use my current location</span>
+                </button>
+                <div class="locate-note" id="locateNote"></div>
+                <textarea id="custAddress" class="coupon-input" placeholder="Complete delivery address (House/Flat no, Street, Area, City, Pincode)" autocomplete="street-address"></textarea>
             </div>
         </div>
 
@@ -273,6 +292,69 @@ let quote = null;          // latest server-calculated totals
 let appliedCoupon = '';
 let quoteSeq = 0;
 let session = null;
+
+// ── Detect current location → fill address ──
+function locateNote(msg, isErr){
+    const n = document.getElementById('locateNote');
+    n.textContent = msg || ''; n.classList.toggle('err', !!isErr);
+}
+function joinParts(parts){
+    const seen = new Set(), out = [];
+    parts.forEach(v => { v = (v || '').trim(); const k = v.toLowerCase(); if(v && !seen.has(k)){ seen.add(k); out.push(v); } });
+    return out.join(', ');
+}
+async function reverseGeocode(lat, lon){
+    // 1) OpenStreetMap Nominatim (free, no key)
+    try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat=${lat}&lon=${lon}`);
+        if(r.ok){
+            const a = (await r.json()).address || {};
+            const line1 = joinParts([[a.house_number, a.road].filter(Boolean).join(' '), a.building || a.amenity]);
+            const area = joinParts([a.neighbourhood, a.suburb || a.quarter, a.hamlet || a.village]);
+            const city = a.city || a.town || a.municipality || a.county || a.state_district;
+            const text = joinParts([line1, area, city, a.state_district, a.state]);
+            if(text) return { text, pin: a.postcode || '' };
+        }
+    } catch(e){}
+    // 2) Fallback: BigDataCloud client endpoint (free, no key)
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+    if(!r.ok) throw new Error('lookup failed');
+    const b = await r.json();
+    const text = joinParts([b.locality, b.city, b.principalSubdivision]);
+    if(!text) throw new Error('lookup failed');
+    return { text, pin: b.postcode || '' };
+}
+function useMyLocation(){
+    const btn = document.getElementById('locateBtn'), label = document.getElementById('locateLabel');
+    const addrEl = document.getElementById('custAddress');
+    if(!navigator.geolocation){ locateNote("Your browser can't share location. Please type your address.", true); return; }
+    btn.disabled = true; label.textContent = 'Detecting your location…'; locateNote('');
+    const done = () => { btn.disabled = false; label.textContent = 'Use my current location'; };
+    navigator.geolocation.getCurrentPosition(async pos => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        try {
+            label.textContent = 'Finding your address…';
+            const { text, pin } = await reverseGeocode(latitude.toFixed(6), longitude.toFixed(6));
+            const full = 'House/Flat no: ' + String.fromCharCode(10) + text + (pin ? ' - ' + pin : '');
+            if(addrEl.value.trim() && !confirm('Replace the address you typed with your current location?')){ done(); return; }
+            addrEl.value = full;
+            addrEl.focus();
+            const pos0 = 'House/Flat no: '.length;
+            addrEl.setSelectionRange(pos0, pos0);
+            locateNote(accuracy > 200
+                ? 'Location is approximate. Please check the address and add your house/flat number and a landmark.'
+                : 'Address filled from your location. Please add your house/flat number and a landmark.');
+        } catch(e){
+            locateNote("Couldn't find an address for your location. Please type it.", true);
+        }
+        done();
+    }, err => {
+        locateNote(err.code === 1
+            ? 'Location permission was blocked. Allow location for this site in your browser settings, or type your address.'
+            : "Couldn't get your location. Turn on location (GPS) and try again, or type your address.", true);
+        done();
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
 
 function setErr(msg){ document.getElementById('checkoutErr').textContent = msg || ''; }
 function cartPayload(){ return getCart().map(i => ({ variant_id: i.variant_id, qty: i.qty })); }
