@@ -166,6 +166,45 @@
         .locate-note.err { color: var(--orange); font-weight: 600; }
         .locate-note:empty { display: none; }
         @media (hover: hover) and (pointer: fine) { .btn-locate:hover { background: rgba(62,122,55,0.07); } }
+
+        /* MAP PICKER */
+        .mp { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; }
+        .mp[hidden] { display: none !important; }
+        .mp-scrim { position: absolute; inset: 0; background: rgba(31,26,20,0.5); animation: mpFade .2s ease-out; }
+        .mp-card { position: relative; width: min(560px, 100vw); height: min(680px, 100dvh); background: #fbf6ec; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 30px 80px -20px rgba(31,26,20,.45); animation: mpIn .28s cubic-bezier(0.23,1,0.32,1); }
+        @media (max-width: 600px) { .mp-card { border-radius: 0; height: 100dvh; } }
+        @keyframes mpFade { from { opacity: 0; } }
+        @keyframes mpIn { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+        .mp-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+        .mp-head h3 { flex: 1; font: 700 1.05rem 'Fraunces', serif; color: #1f1a14; margin: 0; }
+        .mp-x { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(31,26,20,.07); font-size: 1.3rem; line-height: 1; cursor: pointer; color: #1f1a14; }
+        .mp-search { display: flex; gap: 8px; padding: 0 16px 12px; }
+        .mp-search input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 10px; border: 1.5px solid #e4dccb; font: 500 16px 'Inter', sans-serif; background: #fff; outline: none; }
+        .mp-search input:focus { border-color: #3e7a37; }
+        .mp-search button { padding: 0 14px; border-radius: 10px; border: 0; background: #1f1a14; color: #fff; font: 600 .85rem 'Inter', sans-serif; cursor: pointer; }
+        .mp-results { margin: -4px 16px 10px; background: #fff; border-radius: 10px; border: 1px solid #e4dccb; max-height: 180px; overflow: auto; }
+        .mp-results:empty { display: none; }
+        .mp-results button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid #f0eadc; background: none; font: 500 .82rem 'Inter', sans-serif; color: #1f1a14; cursor: pointer; }
+        .mp-results button:last-child { border-bottom: 0; }
+        .mp-results .mp-empty { padding: 10px 12px; font-size: .82rem; color: #6b5f50; }
+        .mp-mapwrap { position: relative; flex: 1; min-height: 0; }
+        #mpMap { position: absolute; inset: 0; background: #e8e2d4; }
+        .mp-pin { position: absolute; left: 50%; top: 50%; width: 36px; height: 46px; transform: translate(-50%, -100%); pointer-events: none; z-index: 500; transition: transform .18s cubic-bezier(0.23,1,0.32,1); filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+        .mp-pin.lift { transform: translate(-50%, calc(-100% - 10px)); }
+        .mp-dot { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: rgba(31,26,20,.35); z-index: 499; pointer-events: none; }
+        .mp-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 500; background: #1f1a14; color: #fff; font: 600 .75rem 'Inter', sans-serif; padding: 7px 12px; border-radius: 99px; white-space: nowrap; pointer-events: none; }
+        .mp-me { position: absolute; right: 12px; bottom: 14px; z-index: 500; display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 99px; border: 0; background: #fff; color: #3e7a37; font: 700 .8rem 'Inter', sans-serif; box-shadow: 0 6px 18px -6px rgba(0,0,0,.35); cursor: pointer; }
+        .mp-me:active { transform: scale(.96); }
+        .mp-me svg { width: 16px; height: 16px; }
+        .mp-foot { padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #efe7d6; }
+        .mp-label { font: 700 .7rem 'Inter', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #3e7a37; margin-bottom: 4px; }
+        .mp-addr { font: 500 .9rem/1.4 'Inter', sans-serif; color: #1f1a14; min-height: 2.6em; }
+        .mp-note { font-size: .76rem; color: #c0532c; font-weight: 600; margin-top: 6px; }
+        .mp-note:empty { display: none; }
+        .mp-ok { margin-top: 12px; width: 100%; padding: 14px; border-radius: 12px; border: 0; background: #3e7a37; color: #fff; font: 700 .95rem 'Inter', sans-serif; cursor: pointer; transition: transform .16s cubic-bezier(0.23,1,0.32,1), opacity .2s; }
+        .mp-ok:active { transform: scale(.97); }
+        .mp-ok:disabled { opacity: .5; cursor: not-allowed; }
+        @media (prefers-reduced-motion: reduce) { .mp-scrim, .mp-card { animation: none; } .mp-pin { transition: none; } }
         .checkout-err { color: var(--orange); font-size: 0.8rem; font-weight: 600; margin-top: 12px; }
         .checkout-err:empty { display: none; }
         .btn-checkout:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
@@ -257,9 +296,9 @@
             <div class="details-form">
                 <input type="text" id="custName" class="coupon-input" placeholder="Full Name" autocomplete="name">
                 <input type="tel" id="custPhone" class="coupon-input" placeholder="Mobile Number (10 digits)" autocomplete="tel" inputmode="tel" maxlength="14">
-                <button type="button" class="btn-locate" id="locateBtn" onclick="useMyLocation()">
+                <button type="button" class="btn-locate" id="locateBtn" onclick="openMapPicker()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5"/></svg>
-                    <span id="locateLabel">Use my current location</span>
+                    <span id="locateLabel">Select delivery location on map</span>
                 </button>
                 <div class="locate-note" id="locateNote"></div>
                 <textarea id="custAddress" class="coupon-input" placeholder="Complete delivery address (House/Flat no, Street, Area, City, Pincode)" autocomplete="street-address"></textarea>
@@ -345,38 +384,109 @@ async function locationErrorMsg(err){
     if(err.code === 3) return 'Finding your location took too long. Please try again in an open area, or type your address.';
     return 'Couldn\'t get your location. Turn on Location (GPS) and try again, or type your address.';
 }
-function useMyLocation(){
-    const btn = document.getElementById('locateBtn'), label = document.getElementById('locateLabel');
-    const addrEl = document.getElementById('custAddress');
-    if(!navigator.geolocation || !window.isSecureContext){ locateNote("Your browser can't share location. Please type your address.", true); return; }
-    btn.disabled = true; label.textContent = 'Detecting your location…'; locateNote('');
-    const done = () => { btn.disabled = false; label.textContent = 'Use my current location'; };
-    const onPos = async pos => {
-        const { latitude, longitude, accuracy } = pos.coords;
+// ── Map picker (Leaflet + OpenStreetMap, free, no key) ──
+let mpMap = null, mpPick = null, mpTimer = null, mpSeq = 0;
+const MP_DEFAULT = [17.95, 82.75];   // Manyam / Visakhapatnam area
+function loadLeaflet(){
+    if(window.L) return Promise.resolve();
+    return new Promise((res, rej) => {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(css);
+        const js = document.createElement('script');
+        js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+        js.onload = res; js.onerror = rej;
+        document.head.appendChild(js);
+    });
+}
+function mpNote(msg){ document.getElementById('mpNote').textContent = msg || ''; }
+async function openMapPicker(){
+    const box = document.getElementById('mapPicker');
+    box.hidden = false; document.body.style.overflow = 'hidden';
+    mpNote(''); document.getElementById('mpResults').innerHTML = '';
+    try { await loadLeaflet(); }
+    catch(e){ mpNote("Couldn't load the map. Please check your internet, or close this and type your address."); return; }
+    if(!mpMap){
+        mpMap = L.map('mpMap', { zoomControl: false, attributionControl: true }).setView(MP_DEFAULT, 11);
+        L.control.zoom({ position: 'topright' }).addTo(mpMap);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '&copy; OpenStreetMap'
+        }).addTo(mpMap);
+        const pin = document.getElementById('mpPin');
+        mpMap.on('movestart', () => { pin.classList.add('lift'); document.getElementById('mpOk').disabled = true; });
+        mpMap.on('moveend', () => { pin.classList.remove('lift'); mpLookup(); });
+        mapLocateMe();
+    } else {
+        setTimeout(() => { mpMap.invalidateSize(); mpLookup(); }, 50);
+    }
+}
+function closeMapPicker(){
+    document.getElementById('mapPicker').hidden = true;
+    document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !document.getElementById('mapPicker').hidden) closeMapPicker(); });
+function mpLookup(){
+    clearTimeout(mpTimer);
+    const addrEl = document.getElementById('mpAddr');
+    addrEl.textContent = 'Finding address…';
+    mpTimer = setTimeout(async () => {
+        const seq = ++mpSeq, c = mpMap.getCenter();
+        const lat = c.lat.toFixed(6), lon = c.lng.toFixed(6);
         try {
-            label.textContent = 'Finding your address…';
-            const { text, pin } = await reverseGeocode(latitude.toFixed(6), longitude.toFixed(6));
-            const full = 'House/Flat no: \n' + text + (pin ? ' - ' + pin : '');
-            if(addrEl.value.trim() && !confirm('Replace the address you typed with your current location?')){ done(); return; }
-            addrEl.value = full;
-            addrEl.focus();
-            const pos0 = 'House/Flat no: '.length;
-            addrEl.setSelectionRange(pos0, pos0);
-            locateNote(accuracy > 200
-                ? 'Location is approximate. Please check the address and add your house/flat number and a landmark.'
-                : 'Address filled from your location. Please add your house/flat number and a landmark.');
+            const r = await reverseGeocode(lat, lon);
+            if(seq !== mpSeq) return;
+            mpPick = { lat, lon, text: r.text, pin: r.pin };
+            addrEl.textContent = r.text + (r.pin ? ' - ' + r.pin : '');
+            document.getElementById('mpOk').disabled = false;
         } catch(e){
-            locateNote("Couldn't find an address for your location. Please type it.", true);
+            if(seq !== mpSeq) return;
+            mpPick = null;
+            addrEl.textContent = "Couldn't find an address here. Move the pin a little, or type your address.";
         }
-        done();
-    };
-    const onFail = async err => { locateNote(await locationErrorMsg(err), true); done(); };
-    navigator.geolocation.getCurrentPosition(onPos, err => {
-        // GPS fix failed or was slow: retry once with Wi-Fi/mobile-network location
-        if(err.code === 2 || err.code === 3){
-            navigator.geolocation.getCurrentPosition(onPos, onFail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
-        } else onFail(err);
+    }, 600);   // wait until the map stops moving (also keeps us within the free lookup limits)
+}
+function mapLocateMe(){
+    mpNote('');
+    if(inAppBrowser()){ mpNote('This app\'s built-in browser can\'t share location. Open the page in Chrome or Safari, or move the map to your location.'); return; }
+    if(!navigator.geolocation || !window.isSecureContext){ mpNote("Your browser can't share location. Move the map to your location instead."); return; }
+    document.getElementById('mpAddr').textContent = 'Detecting your location…';
+    const go = pos => { mpMap.setView([pos.coords.latitude, pos.coords.longitude], 18); };
+    const fail = async err => { mpNote(await locationErrorMsg(err) + ' You can also move the map to your location.'); mpLookup(); };
+    navigator.geolocation.getCurrentPosition(go, err => {
+        if(err.code === 2 || err.code === 3)
+            navigator.geolocation.getCurrentPosition(go, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+        else fail(err);
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+async function mapSearch(e){
+    e.preventDefault();
+    const q = document.getElementById('mpQuery').value.trim(), out = document.getElementById('mpResults');
+    if(q.length < 3) return;
+    out.innerHTML = '<div class="mp-empty">Searching…</div>';
+    try {
+        const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&limit=5&accept-language=en&q=' + encodeURIComponent(q));
+        const list = r.ok ? await r.json() : [];
+        if(!list.length){ out.innerHTML = '<div class="mp-empty">No places found. Try a nearby area or landmark.</div>'; return; }
+        out.innerHTML = '';
+        list.forEach(p => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = p.display_name;
+            b.onclick = () => { out.innerHTML = ''; mpMap.setView([+p.lat, +p.lon], 17); };
+            out.appendChild(b);
+        });
+    } catch(err){ out.innerHTML = '<div class="mp-empty">Search failed. Please try again.</div>'; }
+}
+function confirmMapPick(){
+    if(!mpPick) return;
+    const addrEl = document.getElementById('custAddress');
+    const full = 'House/Flat no: \n' + mpPick.text + (mpPick.pin ? ' - ' + mpPick.pin : '');
+    if(addrEl.value.trim() && !confirm('Replace the address you typed with this location?')) return;
+    addrEl.value = full;
+    closeMapPicker();
+    addrEl.focus();
+    const pos0 = 'House/Flat no: '.length;
+    addrEl.setSelectionRange(pos0, pos0);
+    locateNote('Address filled from the map. Please add your house/flat number and a landmark.');
 }
 
 function setErr(msg){ document.getElementById('checkoutErr').textContent = msg || ''; }
@@ -599,5 +709,29 @@ refreshQuote();
     if(sb) sb.auth.onAuthStateChange((_e, s) => { session = s; renderSignIn(); });
 })();
 </script>
+<div class="mp" id="mapPicker" hidden role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+    <div class="mp-scrim" onclick="closeMapPicker()"></div>
+    <div class="mp-card">
+        <div class="mp-head"><h3 id="mpTitle">Choose delivery location</h3><button type="button" class="mp-x" onclick="closeMapPicker()" aria-label="Close">&times;</button></div>
+        <form class="mp-search" onsubmit="mapSearch(event)">
+            <input type="search" id="mpQuery" placeholder="Search area, street or landmark" autocomplete="off" enterkeyhint="search">
+            <button type="submit">Search</button>
+        </form>
+        <div class="mp-results" id="mpResults"></div>
+        <div class="mp-mapwrap">
+            <div id="mpMap"></div>
+            <div class="mp-hint">Move the map to place the pin</div>
+            <div class="mp-dot"></div>
+            <svg class="mp-pin" id="mpPin" viewBox="0 0 36 46"><path d="M18 45C18 45 34 28.5 34 17A16 16 0 0 0 2 17c0 11.5 16 28 16 28z" fill="#c0532c"/><circle cx="18" cy="17" r="6.5" fill="#fff"/></svg>
+            <button type="button" class="mp-me" onclick="mapLocateMe()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5V4M12 20v2.5M1.5 12H4M20 12h2.5"/></svg>Use my location</button>
+        </div>
+        <div class="mp-foot">
+            <div class="mp-label">Deliver to this pin</div>
+            <div class="mp-addr" id="mpAddr">Move the map to choose your location.</div>
+            <div class="mp-note" id="mpNote"></div>
+            <button type="button" class="mp-ok" id="mpOk" onclick="confirmMapPick()" disabled>Confirm location</button>
+        </div>
+    </div>
+</div>
 </body>
 </html>
